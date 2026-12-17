@@ -4,79 +4,33 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Planner">
   <title>Training Planner</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
+<script>
+  // Mostra a schermo gli errori JavaScript (su iPhone non c'è la console)
+  window.addEventListener('error', function (e) {
+    var p = document.createElement('pre');
+    p.style.cssText = 'color:#c00;background:#fee;white-space:pre-wrap;font-size:12px;padding:8px;margin:0;';
+    p.textContent = 'ERRORE: ' + e.message + ' (riga ' + e.lineno + ')';
+    document.body.insertBefore(p, document.body.firstChild);
+  });
+</script>
 
-<!-- ===== CALENDARIO ===== -->
-<section id="page-week" class="page">
-  <header class="wk-head">
-    <button id="prevWeek" class="arrow" aria-label="Settimana precedente">‹</button>
-    <div id="weekLabel"></div>
-    <button id="nextWeek" class="arrow" aria-label="Settimana successiva">›</button>
-    <button id="todayBtn">Oggi</button>
-    <button id="moreBtn" aria-label="Altre azioni">⋯</button>
-  </header>
+<header class="wk-head">
+  <button id="prevWeek" class="arrow" aria-label="Settimana precedente">‹</button>
+  <div id="weekLabel"></div>
+  <button id="nextWeek" class="arrow" aria-label="Settimana successiva">›</button>
+  <button id="todayBtn">Oggi</button>
+</header>
 
-  <div id="countdown" hidden></div>
+<div id="week"></div>
 
-  <div id="clipBar" hidden>
-    <span id="clipText"></span>
-    <button id="clipClear" aria-label="Annulla copia">✕</button>
-  </div>
+<p class="hint">Tocca un giorno per aggiungere un allenamento. Tieni premuto su un allenamento per modificarlo o copiarlo.</p>
+<p id="status" class="hint">v3 · caricamento…</p>
 
-  <div id="summary"></div>
-  <div id="week"></div>
-
-  <p class="hint">Tocca un giorno per aggiungere un allenamento. Tieni premuto su un allenamento per trascinarlo su un altro giorno (oppure rilascia senza muoverti per copiarlo, modificarlo o eliminarlo). Tieni premuto su un giorno per incollare.</p>
-</section>
-
-<!-- ===== GARE ===== -->
-<section id="page-races" class="page" hidden>
-  <h2>Gare</h2>
-  <form id="rForm" autocomplete="off">
-    <label>Nome gara
-      <input id="rName" type="text" required placeholder="es. Ironman 70.3 ...">
-    </label>
-    <label>Data
-      <input id="rDate" type="date" required>
-    </label>
-    <label>Distanza / luogo (opzionale)
-      <input id="rNotes" type="text">
-    </label>
-    <div class="actions">
-      <button type="button" id="rCancel" hidden>Annulla</button>
-      <button type="submit" id="rSave" class="primary">Aggiungi gara</button>
-    </div>
-  </form>
-
-  <h3>Prossime</h3>
-  <ul id="raceUpcoming" class="racelist"></ul>
-  <h3>Passate</h3>
-  <ul id="racePast" class="racelist past"></ul>
-</section>
-
-<!-- ===== DATI ===== -->
-<section id="page-data" class="page" hidden>
-  <h2>Dati e backup</h2>
-  <p class="hint">Allenamenti e gare sono salvati solo su questo telefono. Esporta un backup ogni tanto (salvalo in File / iCloud Drive).</p>
-  <div class="actions">
-    <button type="button" id="exportBtn">⬇ Esporta backup</button>
-    <label id="importLabel" class="btnlike">⬆ Importa backup
-      <input id="importFile" type="file" accept="application/json" hidden>
-    </label>
-  </div>
-</section>
-
-<nav id="tabs">
-  <button data-tab="week" class="active"><span>📅</span>Calendario</button>
-  <button data-tab="races"><span>🏁</span>Gare</button>
-  <button data-tab="data"><span>💾</span>Dati</button>
-</nav>
-
-<!-- ===== POP-UP ALLENAMENTO ===== -->
+<!-- Pop-up allenamento -->
 <div id="modal" class="overlay" hidden>
   <form id="wForm" class="modalbox" autocomplete="off">
     <h2 id="wTitle">Nuovo allenamento</h2>
@@ -139,7 +93,7 @@
   </form>
 </div>
 
-<!-- ===== MENU AZIONI ===== -->
+<!-- Menu pressione lunga -->
 <div id="sheet" class="overlay" hidden>
   <div class="sheetbox">
     <p id="sheetTitle"></p>
@@ -148,6 +102,6 @@
   </div>
 </div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

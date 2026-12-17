@@ -10,55 +10,25 @@ html, body { margin: 0; }
 body {
   background: var(--bg); color: var(--fg);
   font-family: -apple-system, system-ui, sans-serif;
-  padding: env(safe-area-inset-top) 10px calc(72px + env(safe-area-inset-bottom));
+  padding: env(safe-area-inset-top) 10px calc(20px + env(safe-area-inset-bottom));
 }
 body.lock { overflow: hidden; }
 [hidden] { display: none !important; }
 
-/* ---------- Intestazione settimana ---------- */
+/* Intestazione */
 .wk-head { display: flex; align-items: center; gap: 4px; padding: 10px 0 8px; }
 .wk-head #weekLabel { flex: 1; text-align: center; font-weight: 600; }
 .wk-head button { background: none; border: none; color: var(--accent); font-size: 1rem; padding: 6px 8px; }
 .wk-head .arrow { font-size: 1.8rem; line-height: 1; padding: 0 10px; }
+.hint { font-size: 0.8rem; color: var(--muted); margin: 12px 2px; }
 
-/* ---------- Countdown gare ---------- */
-#countdown { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
-#countdown::-webkit-scrollbar { display: none; }
-.race-card {
-  flex: none; min-width: 96px; max-width: 170px; text-align: left;
-  display: flex; flex-direction: column;
-  background: var(--bg2); color: var(--fg);
-  border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
-}
-.rc-days { font-size: 1.6rem; font-weight: 700; line-height: 1; }
-.rc-unit { font-size: 0.7rem; color: var(--muted); min-height: 0.9rem; }
-.rc-name { font-size: 0.8rem; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* ---------- Barra copia ---------- */
-#clipBar {
-  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
-  background: var(--bg2); border: 1px dashed var(--accent); border-radius: 10px;
-  padding: 8px 10px; font-size: 0.85rem;
-}
-#clipBar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#clipBar button { background: none; border: none; color: var(--muted); font-size: 1.1rem; }
-
-/* ---------- Riepilogo settimana ---------- */
-#summary { background: var(--bg2); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
-.sum-top { display: flex; justify-content: space-between; align-items: baseline; }
-.sum-total { font-size: 1.1rem; font-weight: 700; }
-.sum-meta { font-size: 0.8rem; color: var(--muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.chip { color: #fff; font-size: 0.78rem; padding: 3px 8px; border-radius: 999px; }
-
-/* ---------- Settimana ---------- */
+/* Settimana */
 .dayrow {
   display: flex; gap: 8px; min-height: 88px; padding: 6px 4px;
   border-top: 1px solid var(--line);
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .dayrow.weekend { background: var(--bg2); }
-.dayrow.droptarget { outline: 2px dashed var(--accent); outline-offset: -2px; border-radius: 8px; }
 .daylabel {
   width: 38px; flex: none; display: flex; flex-direction: column; align-items: center;
   font-size: 0.75rem; color: var(--muted);
@@ -71,56 +41,21 @@ body.lock { overflow: hidden; }
 .dayslots { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
 .zone { display: flex; flex-direction: column; gap: 3px; }
 
-/* ---------- Strisce ---------- */
+/* Strisce */
 .strip {
   display: flex; align-items: center; gap: 6px; min-width: 0;
   color: #fff; border-radius: 7px; padding: 6px 8px; font-size: 0.82rem; line-height: 1.1;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .strip .st-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.strip .st-time { font-variant-numeric: tabular-nums; opacity: 0.9; }
+.strip .st-time { opacity: 0.9; }
 .strip .st-dur { opacity: 0.9; white-space: nowrap; }
 .strip .st-int { letter-spacing: -1px; font-size: 0.7rem; }
-.strip.race { background: #ffd54f; color: #3b2f00; }
-.strip.lifted { opacity: 0.35; }
-.strip.ghost {
-  position: fixed; left: 0; top: 0; z-index: 300; pointer-events: none;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); opacity: 0.95;
-}
 
-/* ---------- Pagine ---------- */
-.page h2 { font-size: 1.3rem; margin: 14px 0 10px; }
-.page h3 { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 18px 0 6px; }
-.hint { font-size: 0.8rem; color: var(--muted); margin: 12px 2px; }
-#rForm { background: var(--bg2); padding: 12px; border-radius: 12px; }
-
-.racelist { list-style: none; padding: 0; margin: 0; }
-.racelist li { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-top: 1px solid var(--line); }
-.racelist li.empty { color: var(--muted); font-size: 0.9rem; }
-.racelist .info { flex: 1; min-width: 0; }
-.racelist .rname { font-weight: 600; }
-.racelist .rmeta { font-size: 0.8rem; color: var(--muted); }
-.racelist .rdays { font-weight: 700; color: var(--accent); white-space: nowrap; }
-.racelist button { background: none; border: none; font-size: 1.1rem; }
-.racelist.past li { opacity: 0.55; }
-
-/* ---------- Barra schede ---------- */
-#tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex;
-  background: var(--bg); border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-#tabs button {
-  flex: 1; background: none; border: none; color: var(--muted);
-  padding: 8px 0 6px; font-size: 0.7rem;
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-}
-#tabs button span { font-size: 1.3rem; }
-#tabs button.active { color: var(--accent); }
-
-/* ---------- Pop-up e menu ---------- */
+/* Pop-up e menu */
 .overlay {
-  position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, 0.45);
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200;
+  background: rgba(0, 0, 0, 0.45);
   display: flex; align-items: flex-end; justify-content: center;
 }
 .modalbox, .sheetbox {
@@ -151,11 +86,10 @@ textarea { min-height: 0; }
 .seg input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 .actions { display: flex; gap: 8px; margin-top: 6px; }
-.actions button, .btnlike, .sheetbox button {
-  flex: 1; font-size: 1rem; padding: 12px; text-align: center; margin: 0;
+.actions button, .sheetbox button {
+  flex: 1; font-size: 1rem; padding: 12px; text-align: center;
   border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg);
 }
-.btnlike { font-size: 1rem; color: var(--fg); }
 .sheetbox button { display: block; width: 100%; margin-bottom: 8px; }
 #sheetTitle { font-size: 0.85rem; color: var(--muted); margin: 0 0 10px; text-align: center; }
 button.primary { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
