@@ -60,9 +60,17 @@ function zoneOf(w) {
   return w.slot || 'pre';
 }
 
+// copia di un allenamento su un'altra data (adatta l'orario se si passa da feriale a weekend)
+function cloneTo(w, date) {
+  const c = Object.assign({}, w, { id: uid(), date: date });
+  if (!isWeekend(w.date) && isWeekend(date)) c.time = SLOT_DEFAULT_TIME[w.slot || 'pre'];
+  return c;
+}
+
 // ---------- Stato ----------
 let weekStart = mondayOf(new Date());
 let editingId = null;
+let copySource = null;
 let ignoreClickUntil = 0;
 
 // ---------- Overlay ----------
@@ -84,15 +92,20 @@ function openSheet(title, items) {
 }
 
 // ---------- Disegno della settimana ----------
+function weekDates() {
+  const out = [];
+  for (let i = 0; i < 7; i++) out.push(iso(addDays(weekStart, i)));
+  return out;
+}
+
 function renderWeek() {
   $('weekLabel').textContent = rangeLabel(weekStart, addDays(weekStart, 6));
   const today = iso(new Date());
   const box = $('week');
   box.innerHTML = '';
-  for (let i = 0; i < 7; i++) {
-    const date = iso(addDays(weekStart, i));
-    box.appendChild(buildDay(date, date === today));
-  }
+  const dates = weekDates();
+  dates.forEach(function (date) { box.appendChild(buildDay(date, date === today)); });
+  renderSummary(dates);
 }
 
 function buildDay(date, isToday) {
@@ -148,7 +161,7 @@ function workoutStrip(w) {
       ignoreClickUntil = Date.now() + 700;
       openSheet(w.title, [
         { label: '✏️ Modifica', fn: function () { openForm({ workout: w }); } },
-        { label: '📋 Copia in un altro giorno', fn: function () { openForm({ workout: w, copy: true }); } },
+        { label: '📋 Copia in un altro giorno', fn: function () { openCopy(w); } },
       ]);
     }, 500);
   });
@@ -164,7 +177,39 @@ function workoutStrip(w) {
   return strip;
 }
 
-// ---------- Pop-up ----------
+// ---------- Riepilogo settimanale ----------
+function renderSummary(dates) {
+  const ws = workouts.filter(function (w) { return dates.indexOf(w.date) >= 0; });
+  let total = 0, hard = 0;
+  const per = {};
+  ws.forEach(function (w) {
+    const k = SPORTS[w.sport] ? w.sport : 'altro';
+    per[k] = (per[k] || 0) + (w.duration || 0);
+    total += w.duration || 0;
+    if (w.intensity === 3) hard++;
+  });
+
+  const box = $('summary');
+  box.innerHTML = '';
+  const top = mk('div', 'sum-top');
+  top.appendChild(mk('span', 'sum-total', '⏱ ' + (fmtDur(total) || '0h')));
+  top.appendChild(mk('span', 'sum-meta',
+    ws.length + (ws.length === 1 ? ' sessione' : ' sessioni') + ' · ' + hard + (hard === 1 ? ' dura' : ' dure')));
+  box.appendChild(top);
+
+  if (ws.length) {
+    const chips = mk('div', 'chips');
+    Object.keys(SPORTS).forEach(function (k) {
+      if (per[k] === undefined) return;
+      const c = mk('span', 'chip', SPORTS[k].emoji + ' ' + (fmtDur(per[k]) || '–'));
+      c.style.background = SPORTS[k].color;
+      chips.appendChild(c);
+    });
+    box.appendChild(chips);
+  }
+}
+
+// ---------- Pop-up allenamento ----------
 function syncForm() {
   const altro = $('fSport').value === 'altro';
   $('otherRow').hidden = !altro;
@@ -176,9 +221,8 @@ function syncForm() {
 
 function openForm(opts) {
   const w = opts.workout || null;
-  const copy = !!opts.copy;
-  editingId = (w && !copy) ? w.id : null;
-  $('wTitle').textContent = copy ? 'Copia: scegli il giorno' : (w ? 'Modifica allenamento' : 'Nuovo allenamento');
+  editingId = w ? w.id : null;
+  $('wTitle').textContent = w ? 'Modifica allenamento' : 'Nuovo allenamento';
   $('fDate').value = w ? w.date : opts.date;
   $('fSport').value = w ? w.sport : 'bici';
   $('fOther').value = w ? (w.otherName || '') : '';
@@ -241,11 +285,53 @@ $('wForm').addEventListener('submit', function (e) {
   renderWeek();
 });
 
+// ---------- Copia di un allenamento (chiede solo la data) ----------
+function openCopy(w) {
+  copySource = w;
+  $('copyTitle').textContent = 'Copia: ' + w.title;
+  $('copyDate').value = iso(addDays(parse(w.date), 1));
+  showOverlay('copyModal', true);
+}
+$('copyCancel').addEventListener('click', function () { showOverlay('copyModal', false); });
+$('copyModal').addEventListener('click', function (e) { if (e.target.id === 'copyModal') showOverlay('copyModal', false); });
+$('copyForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const date = $('copyDate').value;
+  if (!date || !copySource) return;
+  workouts.push(cloneTo(copySource, date));
+  save();
+  showOverlay('copyModal', false);
+  weekStart = mondayOf(parse(date));
+  renderWeek();
+});
+
+// ---------- Copia settimana ----------
+function copyWeek() {
+  const dates = weekDates();
+  const src = workouts.filter(function (w) { return dates.indexOf(w.date) >= 0; });
+  if (!src.length) { alert('Questa settimana è vuota.'); return; }
+  const nextDates = dates.map(function (d) { return iso(addDays(parse(d), 7)); });
+  const existing = workouts.filter(function (w) { return nextDates.indexOf(w.date) >= 0; }).length;
+  const msg = existing
+    ? 'La settimana successiva ha già ' + existing + ' allenamenti. Aggiungere comunque i ' + src.length + ' di questa settimana?'
+    : 'Copiare i ' + src.length + ' allenamenti nella settimana successiva?';
+  if (!confirm(msg)) return;
+  src.forEach(function (w) { workouts.push(cloneTo(w, iso(addDays(parse(w.date), 7)))); });
+  save();
+  weekStart = addDays(weekStart, 7);
+  renderWeek();
+}
+
 // ---------- Navigazione ----------
 $('prevWeek').addEventListener('click', function () { weekStart = addDays(weekStart, -7); renderWeek(); });
 $('nextWeek').addEventListener('click', function () { weekStart = addDays(weekStart, 7); renderWeek(); });
 $('todayBtn').addEventListener('click', function () { weekStart = mondayOf(new Date()); renderWeek(); });
+$('moreBtn').addEventListener('click', function () {
+  openSheet('Settimana', [
+    { label: '⧉ Copia questa settimana nella successiva', fn: copyWeek },
+  ]);
+});
 
 // ---------- Avvio ----------
 renderWeek();
-$('status').textContent = 'v3 · ok';
+$('status').textContent = 'v4 · ok';

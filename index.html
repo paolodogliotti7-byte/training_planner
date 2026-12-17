@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Training Planner</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <script>
@@ -23,12 +23,14 @@
   <div id="weekLabel"></div>
   <button id="nextWeek" class="arrow" aria-label="Settimana successiva">›</button>
   <button id="todayBtn">Oggi</button>
+  <button id="moreBtn" aria-label="Altre azioni">⋯</button>
 </header>
 
+<div id="summary"></div>
 <div id="week"></div>
 
 <p class="hint">Tocca un giorno per aggiungere un allenamento. Tieni premuto su un allenamento per modificarlo o copiarlo.</p>
-<p id="status" class="hint">v3 · caricamento…</p>
+<p id="status" class="hint">v4 · caricamento…</p>
 
 <!-- Pop-up allenamento -->
 <div id="modal" class="overlay" hidden>
@@ -93,7 +95,21 @@
   </form>
 </div>
 
-<!-- Menu pressione lunga -->
+<!-- Pop-up copia (solo data) -->
+<div id="copyModal" class="overlay" hidden>
+  <form id="copyForm" class="modalbox" autocomplete="off">
+    <h2 id="copyTitle">Copia allenamento</h2>
+    <label>Copia nel giorno
+      <input id="copyDate" type="date" required>
+    </label>
+    <div class="actions">
+      <button type="button" id="copyCancel">Annulla</button>
+      <button type="submit" class="primary">Copia</button>
+    </div>
+  </form>
+</div>
+
+<!-- Menu -->
 <div id="sheet" class="overlay" hidden>
   <div class="sheetbox">
     <p id="sheetTitle"></p>
@@ -102,6 +118,6 @@
   </div>
 </div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
