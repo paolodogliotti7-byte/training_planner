@@ -3,10 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Training Planner</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Training Planner</h1>
-  <p>Funziona! 🏊 🚴 🏃</p>
+  <header>
+    <button id="prev" aria-label="Mese precedente">‹</button>
+    <h1 id="monthLabel"></h1>
+    <button id="next" aria-label="Mese successivo">›</button>
+  </header>
+
+  <div id="weekdays"></div>
+  <div id="grid"></div>
+
+  <section id="dayPanel" hidden>
+    <h2 id="dayTitle"></h2>
+    <ul id="dayList"></ul>
+
+    <form id="addForm">
+      <select id="sport">
+        <option value="pesi">🏋️ Pesi</option>
+        <option value="nuoto">🏊 Nuoto</option>
+        <option value="bici">🚴 Bici</option>
+        <option value="corsa">🏃 Corsa</option>
+      </select>
+      <input id="duration" type="number" min="1" placeholder="Durata (min)">
+      <input id="notes" type="text" placeholder="Note (es. 5x1000 Z3)">
+      <button type="submit">Aggiungi</button>
+    </form>
+  </section>
+
+  <script src="app.js"></script>
 </body>
 </html>

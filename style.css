@@ -1,0 +1,46 @@
+:root {
+  --bg: #ffffff; --fg: #1c1c1e; --muted: #8e8e93; --line: #e5e5ea; --accent: #0a84ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000000; --fg: #f2f2f7; --muted: #8e8e93; --line: #2c2c2e; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: -apple-system, system-ui, sans-serif;
+  padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+}
+header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+header h1 { font-size: 1.2rem; margin: 0; text-transform: capitalize; }
+header button { font-size: 1.8rem; background: none; border: none; color: var(--accent); padding: 0 12px; }
+
+#weekdays, #grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+#weekdays div { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 4px 0; }
+
+.day {
+  aspect-ratio: 1 / 1.1; background: none; color: var(--fg);
+  border: 1px solid var(--line); border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; padding: 4px; font-size: 0.95rem;
+}
+.day.today { border-color: var(--accent); }
+.day.selected { background: var(--accent); color: #fff; }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin-top: 4px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+
+#dayPanel { margin-top: 16px; padding-bottom: 24px; }
+#dayPanel h2 { font-size: 1rem; text-transform: capitalize; }
+#dayList { list-style: none; padding: 0; margin: 0 0 12px; }
+#dayList li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px;
+}
+#dayList .info { flex: 1; }
+#dayList .meta { color: var(--muted); font-size: 0.85rem; }
+#dayList button { background: none; border: none; font-size: 1.1rem; color: #ff453a; }
+
+#addForm { display: flex; flex-direction: column; gap: 8px; }
+#addForm select, #addForm input, #addForm button {
+  font-size: 1rem; padding: 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg);
+}
+#addForm button { background: var(--accent); color: #fff; border: none; }
