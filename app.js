@@ -617,4 +617,12 @@ function refresh() {
 document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
 
 refresh();
-$('status').textContent = 'v7 · ok';
+$('status').textContent = 'v8 · ok';
+
+// ---------- Offline (service worker) ----------
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(function () { return navigator.serviceWorker.ready; })
+    .then(function () { $('status').textContent = 'v8 · ok · offline pronto'; })
+    .catch(function (err) { $('status').textContent = 'v8 · ok · offline NON attivo: ' + err.message; });
+}
