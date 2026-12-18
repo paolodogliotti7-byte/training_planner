@@ -131,6 +131,7 @@ function renderWeek() {
 function buildDay(date, isToday) {
   const d = parse(date);
   const row = mk('div', 'dayrow' + (isToday ? ' today' : '') + (isWeekend(date) ? ' weekend' : ''));
+  row.dataset.date = date;
 
   const label = mk('div', 'daylabel');
   label.appendChild(mk('span', '', DAYS[d.getDay()]));
@@ -180,33 +181,16 @@ function workoutStrip(w) {
   if (dur) strip.appendChild(mk('span', 'st-dur', dur));
   const n = w.intensity || 2;
   strip.appendChild(mk('span', 'st-int', '●'.repeat(n) + '○'.repeat(3 - n)));
-
-  // tocco breve = modifica; pressione lunga = menu Modifica / Copia / Elimina
-  let timer = null, sx = 0, sy = 0;
-  const cancel = function () { clearTimeout(timer); timer = null; };
-  strip.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  strip.addEventListener('pointerdown', function (e) {
-    sx = e.clientX; sy = e.clientY;
-    timer = setTimeout(function () {
-      timer = null;
-      ignoreClickUntil = Date.now() + 700;
-      openSheet(w.title, [
-        { label: '✏️ Modifica', fn: function () { openForm({ workout: w }); } },
-        { label: '📋 Copia in un altro giorno', fn: function () { openCopy(w); } },
-        { label: '🗑 Elimina', danger: true, fn: function () { deleteWorkout(w); } },
-      ]);
-    }, 500);
-  });
-  strip.addEventListener('pointermove', function (e) {
-    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
-  });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { strip.addEventListener(t, cancel); });
-  strip.addEventListener('click', function (e) {
-    e.stopPropagation();
-    if (Date.now() < ignoreClickUntil) return;
-    openForm({ workout: w });
-  });
+  attachPress(strip, w);
   return strip;
+}
+
+function openWorkoutMenu(w) {
+  openSheet(w.title, [
+    { label: '✏️ Modifica', fn: function () { openForm({ workout: w }); } },
+    { label: '📋 Copia in un altro giorno', fn: function () { openCopy(w); } },
+    { label: '🗑 Elimina', danger: true, fn: function () { deleteWorkout(w); } },
+  ]);
 }
 
 function deleteWorkout(w) {
@@ -215,6 +199,122 @@ function deleteWorkout(w) {
   save();
   renderWeek();
 }
+
+function moveWorkout(w, date) {
+  const i = workouts.findIndex(function (x) { return x.id === w.id; });
+  if (i < 0) return;
+  const c = cloneTo(w, date);
+  c.id = w.id;               // è uno spostamento, non una copia
+  workouts[i] = c;
+  save();
+  renderWeek();
+}
+
+// ---------- Pressione lunga e trascinamento ----------
+//  - tocco breve: modifica
+//  - tieni premuto ~0,5 s: l'allenamento si solleva
+//      · trascina su un altro giorno e rilascia: spostamento
+//      · rilascia senza muoverti: menu Modifica / Copia / Elimina
+let drag = null;
+let scrollTimer = null;
+
+function attachPress(strip, w) {
+  strip.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  strip.addEventListener('pointerdown', function (e) {
+    if (drag) return;
+    drag = {
+      w: w, el: strip,
+      sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY,
+      lifted: false, moved: false, ghost: null, target: null, timer: null,
+    };
+    drag.timer = setTimeout(lift, 450);
+  });
+  strip.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (Date.now() < ignoreClickUntil) return;
+    openForm({ workout: w });
+  });
+}
+
+function lift() {
+  if (!drag) return;
+  drag.timer = null;
+  drag.lifted = true;
+  const g = drag.el.cloneNode(true);
+  g.className = 'strip ghost';
+  g.style.width = drag.el.offsetWidth + 'px';
+  document.body.appendChild(g);
+  drag.ghost = g;
+  drag.el.classList.add('lifted');
+  if (navigator.vibrate) navigator.vibrate(15);
+  moveGhost();
+  scrollTimer = setInterval(autoScroll, 16);
+}
+
+function moveGhost() {
+  if (!drag || !drag.ghost) return;
+  drag.ghost.style.transform =
+    'translate(' + (drag.x - drag.ghost.offsetWidth / 2) + 'px,' + (drag.y - 30) + 'px)';
+}
+
+function updateTarget() {
+  document.querySelectorAll('.dayrow.droptarget').forEach(function (r) { r.classList.remove('droptarget'); });
+  const hit = document.elementFromPoint(drag.x, drag.y);
+  const row = hit ? hit.closest('.dayrow') : null;
+  drag.target = row ? row.dataset.date : null;
+  if (row) row.classList.add('droptarget');
+}
+
+function autoScroll() {
+  if (!drag || !drag.lifted) return;
+  if (drag.y < 90) window.scrollBy(0, -14);
+  else if (drag.y > window.innerHeight - 110) window.scrollBy(0, 14);
+  updateTarget();
+}
+
+function endDrag() {
+  if (!drag) return;
+  clearTimeout(drag.timer);
+  clearInterval(scrollTimer);
+  if (drag.ghost) drag.ghost.remove();
+  drag.el.classList.remove('lifted');
+  document.querySelectorAll('.dayrow.droptarget').forEach(function (r) { r.classList.remove('droptarget'); });
+  drag = null;
+}
+
+window.addEventListener('pointermove', function (e) {
+  if (!drag) return;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  const dist = Math.hypot(drag.x - drag.sx, drag.y - drag.sy);
+  if (!drag.lifted) {
+    // il dito si è mosso prima della pressione lunga: è un normale scorrimento
+    if (dist > 10) { clearTimeout(drag.timer); drag = null; }
+    return;
+  }
+  if (dist > 14) drag.moved = true;
+  moveGhost();
+  updateTarget();
+});
+
+window.addEventListener('pointerup', function () {
+  if (!drag) return;
+  const d = drag;
+  endDrag();
+  if (!d.lifted) return;                 // tocco breve: ci pensa il click (modifica)
+  ignoreClickUntil = Date.now() + 700;
+  if (d.moved) {
+    if (d.target && d.target !== d.w.date) moveWorkout(d.w, d.target);
+  } else {
+    openWorkoutMenu(d.w);
+  }
+});
+window.addEventListener('pointercancel', endDrag);
+
+// blocca lo scorrimento della pagina mentre l'allenamento è sollevato
+document.addEventListener('touchmove', function (e) {
+  if (drag && drag.lifted) e.preventDefault();
+}, { passive: false });
 
 // ---------- Riepilogo settimanale ----------
 function renderSummary(dates) {
@@ -463,7 +563,7 @@ function renderRaces() {
 // ---------- Backup ----------
 $('exportBtn').addEventListener('click', async function () {
   const name = 'training-backup-' + iso(new Date()) + '.json';
-  const file = new File([JSON.stringify({ version: 6, workouts: workouts, races: races }, null, 2)],
+  const file = new File([JSON.stringify({ version: 7, workouts: workouts, races: races }, null, 2)],
     name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); } catch (e) { /* annullato */ }
@@ -517,4 +617,4 @@ function refresh() {
 document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
 
 refresh();
-$('status').textContent = 'v6 · ok';
+$('status').textContent = 'v7 · ok';
