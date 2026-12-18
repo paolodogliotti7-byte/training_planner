@@ -11,6 +11,7 @@ const SPORTS = {
 const SLOT_DEFAULT_TIME = { pre: '07:00', lunch: '13:00', post: '18:30' };
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 const KEY = 'planner-v3';
+const KEY_RACES = 'planner-v3-races';
 
 // ---------- Utilità ----------
 const $ = id => document.getElementById(id);
@@ -21,17 +22,23 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
 const isWeekend = s => [0, 6].indexOf(parse(s).getDay()) >= 0;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const daysTo = s => Math.round((parse(s) - parse(iso(new Date()))) / 86400000);
 
 function fmtDur(min) {
   if (!min) return '';
   const h = Math.floor(min / 60), m = min % 60;
   return h ? h + 'h' + (m ? pad(m) : '') : m + "'";
 }
-function rangeLabel(a, b) {
-  const mon = d => d.toLocaleDateString('it-IT', { month: 'short' });
+function monthShort(d) { return d.toLocaleDateString('it-IT', { month: 'short' }); }
+// es. "14–20 dic" oppure "28 dic – 3 gen" (senza anno)
+function shortRange(monday) {
+  const a = monday, b = addDays(monday, 6);
   return a.getMonth() === b.getMonth()
-    ? a.getDate() + '–' + b.getDate() + ' ' + mon(b) + ' ' + b.getFullYear()
-    : a.getDate() + ' ' + mon(a) + ' – ' + b.getDate() + ' ' + mon(b) + ' ' + b.getFullYear();
+    ? a.getDate() + '–' + b.getDate() + ' ' + monthShort(b)
+    : a.getDate() + ' ' + monthShort(a) + ' – ' + b.getDate() + ' ' + monthShort(b);
+}
+function fmtLong(s) {
+  return parse(s).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 }
 function mk(tag, cls, text) {
   const e = document.createElement(tag);
@@ -41,15 +48,17 @@ function mk(tag, cls, text) {
 }
 
 // ---------- Dati ----------
-function load() {
+function loadArr(key) {
   try {
-    const d = JSON.parse(localStorage.getItem(KEY));
+    const d = JSON.parse(localStorage.getItem(key));
     if (Array.isArray(d)) return d;
   } catch (e) { /* nessun dato salvato */ }
   return [];
 }
-let workouts = load();
+let workouts = loadArr(KEY);
+let races = loadArr(KEY_RACES);
 function save() { localStorage.setItem(KEY, JSON.stringify(workouts)); }
+function saveRaces() { localStorage.setItem(KEY_RACES, JSON.stringify(races)); }
 
 // zona della casella: 'pre' (alto), 'lunch' (centro), 'post' (basso)
 function zoneOf(w) {
@@ -70,6 +79,7 @@ function cloneTo(w, date) {
 // ---------- Stato ----------
 let weekStart = mondayOf(new Date());
 let editingId = null;
+let editingRace = null;
 let copySource = null;
 let ignoreClickUntil = 0;
 
@@ -99,7 +109,12 @@ function weekDates() {
 }
 
 function renderWeek() {
-  $('weekLabel').textContent = rangeLabel(weekStart, addDays(weekStart, 6));
+  const end = addDays(weekStart, 6);
+  const sameMonth = weekStart.getMonth() === end.getMonth();
+  $('weekLabel').textContent = (sameMonth
+    ? weekStart.getDate() + '–' + end.getDate() + ' ' + monthShort(end)
+    : weekStart.getDate() + ' ' + monthShort(weekStart) + ' – ' + end.getDate() + ' ' + monthShort(end))
+    + ' ' + end.getFullYear();
   const today = iso(new Date());
   const box = $('week');
   box.innerHTML = '';
@@ -117,6 +132,9 @@ function buildDay(date, isToday) {
   label.appendChild(mk('b', '', String(d.getDate())));
 
   const zones = { pre: mk('div', 'zone'), lunch: mk('div', 'zone'), post: mk('div', 'zone') };
+  races
+    .filter(function (r) { return r.date === date; })
+    .forEach(function (r) { zones.pre.appendChild(raceStrip(r)); });
   workouts
     .filter(function (w) { return w.date === date; })
     .sort(function (a, b) { return (a.time || '').localeCompare(b.time || ''); })
@@ -135,6 +153,14 @@ function buildDay(date, isToday) {
     openForm({ date: date });
   });
   return row;
+}
+
+function raceStrip(r) {
+  const s = mk('div', 'strip race');
+  s.appendChild(mk('span', '', '🏁'));
+  s.appendChild(mk('span', 'st-title', r.name));
+  s.addEventListener('click', function (e) { e.stopPropagation(); showTab('races'); });
+  return s;
 }
 
 function workoutStrip(w) {
@@ -207,6 +233,26 @@ function renderSummary(dates) {
     });
     box.appendChild(chips);
   }
+}
+
+// ---------- Countdown gare ----------
+function renderCountdown() {
+  const box = $('countdown');
+  box.innerHTML = '';
+  const up = races
+    .filter(function (r) { return daysTo(r.date) >= 0; })
+    .sort(function (a, b) { return a.date.localeCompare(b.date); });
+  box.hidden = up.length === 0;
+  up.forEach(function (r) {
+    const n = daysTo(r.date);
+    const c = mk('button', 'race-card');
+    c.type = 'button';
+    c.appendChild(mk('span', 'rc-days', n === 0 ? 'Oggi!' : String(n)));
+    c.appendChild(mk('span', 'rc-unit', n === 0 ? '' : (n === 1 ? 'giorno' : 'giorni')));
+    c.appendChild(mk('span', 'rc-name', r.name));
+    c.addEventListener('click', function () { showTab('races'); });
+    box.appendChild(c);
+  });
 }
 
 // ---------- Pop-up allenamento ----------
@@ -305,33 +351,154 @@ $('copyForm').addEventListener('submit', function (e) {
   renderWeek();
 });
 
-// ---------- Copia settimana ----------
-function copyWeek() {
+// ---------- Copia della settimana visualizzata in un'altra settimana ----------
+function copyWeekTo(destStart) {
   const dates = weekDates();
   const src = workouts.filter(function (w) { return dates.indexOf(w.date) >= 0; });
-  if (!src.length) { alert('Questa settimana è vuota.'); return; }
-  const nextDates = dates.map(function (d) { return iso(addDays(parse(d), 7)); });
-  const existing = workouts.filter(function (w) { return nextDates.indexOf(w.date) >= 0; }).length;
+  if (!src.length) { alert('La settimana che stai guardando è vuota.'); return; }
+  const diff = Math.round((destStart - weekStart) / 86400000);
+  if (diff === 0) { alert('La settimana di destinazione è quella che stai guardando.'); return; }
+
+  const destDates = dates.map(function (d) { return iso(addDays(parse(d), diff)); });
+  const existing = workouts.filter(function (w) { return destDates.indexOf(w.date) >= 0; }).length;
+  const dest = shortRange(destStart);
   const msg = existing
-    ? 'La settimana successiva ha già ' + existing + ' allenamenti. Aggiungere comunque i ' + src.length + ' di questa settimana?'
-    : 'Copiare i ' + src.length + ' allenamenti nella settimana successiva?';
+    ? 'La settimana ' + dest + ' ha già ' + existing + ' allenamenti. Aggiungere comunque i ' + src.length + ' copiati?'
+    : 'Copiare i ' + src.length + ' allenamenti nella settimana ' + dest + '?';
   if (!confirm(msg)) return;
-  src.forEach(function (w) { workouts.push(cloneTo(w, iso(addDays(parse(w.date), 7)))); });
+
+  src.forEach(function (w) { workouts.push(cloneTo(w, iso(addDays(parse(w.date), diff)))); });
   save();
-  weekStart = addDays(weekStart, 7);
+  weekStart = destStart;
   renderWeek();
 }
 
-// ---------- Navigazione ----------
+// ---------- Navigazione settimane e menu ----------
 $('prevWeek').addEventListener('click', function () { weekStart = addDays(weekStart, -7); renderWeek(); });
 $('nextWeek').addEventListener('click', function () { weekStart = addDays(weekStart, 7); renderWeek(); });
 $('todayBtn').addEventListener('click', function () { weekStart = mondayOf(new Date()); renderWeek(); });
 $('moreBtn').addEventListener('click', function () {
-  openSheet('Settimana', [
-    { label: '⧉ Copia questa settimana nella successiva', fn: copyWeek },
+  const cur = mondayOf(new Date());
+  const nxt = addDays(cur, 7);
+  openSheet('Copia la settimana che stai guardando', [
+    { label: '⧉ Copia settimana nella corrente (' + shortRange(cur) + ')', fn: function () { copyWeekTo(cur); } },
+    { label: '⧉ Copia settimana nella prossima (' + shortRange(nxt) + ')', fn: function () { copyWeekTo(nxt); } },
   ]);
 });
 
-// ---------- Avvio ----------
-renderWeek();
-$('status').textContent = 'v4 · ok';
+// ---------- Pagina Gare ----------
+function resetRaceForm() {
+  editingRace = null;
+  $('rForm').reset();
+  $('rSave').textContent = 'Aggiungi gara';
+  $('rCancel').hidden = true;
+}
+function editRace(r) {
+  editingRace = r.id;
+  $('rName').value = r.name;
+  $('rDate').value = r.date;
+  $('rNotes').value = r.notes || '';
+  $('rSave').textContent = 'Salva modifiche';
+  $('rCancel').hidden = false;
+  window.scrollTo(0, 0);
+}
+$('rCancel').addEventListener('click', resetRaceForm);
+$('rForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const r = { id: editingRace || uid(), name: $('rName').value.trim(), date: $('rDate').value, notes: $('rNotes').value.trim() };
+  if (!r.name || !r.date) return;
+  const i = races.findIndex(function (x) { return x.id === r.id; });
+  if (i >= 0) races[i] = r; else races.push(r);
+  saveRaces();
+  resetRaceForm();
+  refresh();
+});
+
+function renderRaces() {
+  const up = $('raceUpcoming'), past = $('racePast');
+  up.innerHTML = '';
+  past.innerHTML = '';
+  races.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).forEach(function (r) {
+    const n = daysTo(r.date);
+    const li = mk('li');
+    const info = mk('div', 'info');
+    info.appendChild(mk('div', 'rname', r.name));
+    info.appendChild(mk('div', 'rmeta', [fmtLong(r.date), r.notes].filter(Boolean).join(' · ')));
+    li.appendChild(info);
+    if (n >= 0) li.appendChild(mk('div', 'rdays', n === 0 ? 'Oggi' : n + ' gg'));
+    const del = mk('button', '', '🗑');
+    del.type = 'button';
+    del.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (!confirm('Eliminare "' + r.name + '"?')) return;
+      races = races.filter(function (x) { return x.id !== r.id; });
+      if (editingRace === r.id) resetRaceForm();
+      saveRaces();
+      refresh();
+    });
+    li.appendChild(del);
+    li.addEventListener('click', function () { editRace(r); });
+    if (n >= 0) up.appendChild(li); else past.insertBefore(li, past.firstChild);
+  });
+  if (!up.children.length) up.appendChild(mk('li', 'empty', 'Nessuna gara in programma'));
+  if (!past.children.length) past.appendChild(mk('li', 'empty', 'Nessuna gara passata'));
+}
+
+// ---------- Backup ----------
+$('exportBtn').addEventListener('click', async function () {
+  const name = 'training-backup-' + iso(new Date()) + '.json';
+  const file = new File([JSON.stringify({ version: 5, workouts: workouts, races: races }, null, 2)],
+    name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) { /* annullato */ }
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = name;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+});
+$('importFile').addEventListener('change', function (e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const d = JSON.parse(reader.result);
+      if (!d || !Array.isArray(d.workouts) || !Array.isArray(d.races)) throw new Error('formato non riconosciuto');
+      if (!confirm('Sostituire i dati attuali con ' + d.workouts.length + ' allenamenti e ' + d.races.length + ' gare?')) return;
+      workouts = d.workouts;
+      races = d.races;
+      save();
+      saveRaces();
+      refresh();
+    } catch (err) {
+      alert('File non valido: ' + err.message);
+    }
+  };
+  reader.readAsText(f);
+  e.target.value = '';
+});
+
+// ---------- Schede e avvio ----------
+function showTab(name) {
+  ['week', 'races', 'data'].forEach(function (n) { $('page-' + n).hidden = n !== name; });
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#tabs button').forEach(function (b) {
+  b.addEventListener('click', function () { showTab(b.dataset.tab); });
+});
+
+function refresh() {
+  renderWeek();
+  renderCountdown();
+  renderRaces();
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+
+refresh();
+$('status').textContent = 'v5 · ok';
