@@ -37,6 +37,11 @@ function shortRange(monday) {
     ? a.getDate() + '–' + b.getDate() + ' ' + monthShort(b)
     : a.getDate() + ' ' + monthShort(a) + ' – ' + b.getDate() + ' ' + monthShort(b);
 }
+// es. "mar 22 dic 2026"
+function fmtDateShort(s) {
+  const d = parse(s);
+  return DAYS[d.getDay()].toLowerCase() + ' ' + d.getDate() + ' ' + monthShort(d) + ' ' + d.getFullYear();
+}
 function fmtLong(s) {
   return parse(s).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 }
@@ -93,7 +98,7 @@ function openSheet(title, items) {
   const box = $('sheetBtns');
   box.innerHTML = '';
   items.forEach(function (it) {
-    const b = mk('button', '', it.label);
+    const b = mk('button', it.danger ? 'danger' : '', it.label);
     b.type = 'button';
     b.onclick = function () { showOverlay('sheet', false); it.fn(); };
     box.appendChild(b);
@@ -176,7 +181,7 @@ function workoutStrip(w) {
   const n = w.intensity || 2;
   strip.appendChild(mk('span', 'st-int', '●'.repeat(n) + '○'.repeat(3 - n)));
 
-  // tocco breve = modifica; pressione lunga = menu Modifica / Copia
+  // tocco breve = modifica; pressione lunga = menu Modifica / Copia / Elimina
   let timer = null, sx = 0, sy = 0;
   const cancel = function () { clearTimeout(timer); timer = null; };
   strip.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -188,6 +193,7 @@ function workoutStrip(w) {
       openSheet(w.title, [
         { label: '✏️ Modifica', fn: function () { openForm({ workout: w }); } },
         { label: '📋 Copia in un altro giorno', fn: function () { openCopy(w); } },
+        { label: '🗑 Elimina', danger: true, fn: function () { deleteWorkout(w); } },
       ]);
     }, 500);
   });
@@ -201,6 +207,13 @@ function workoutStrip(w) {
     openForm({ workout: w });
   });
   return strip;
+}
+
+function deleteWorkout(w) {
+  if (!confirm('Eliminare "' + w.title + '"?')) return;
+  workouts = workouts.filter(function (x) { return x.id !== w.id; });
+  save();
+  renderWeek();
 }
 
 // ---------- Riepilogo settimanale ----------
@@ -256,8 +269,11 @@ function renderCountdown() {
 }
 
 // ---------- Pop-up allenamento ----------
+function getSport() { return document.querySelector('input[name="fSport"]:checked').value; }
+function setSport(v) { document.querySelector('input[name="fSport"][value="' + v + '"]').checked = true; }
+
 function syncForm() {
-  const altro = $('fSport').value === 'altro';
+  const altro = getSport() === 'altro';
   $('otherRow').hidden = !altro;
   $('fOther').required = altro;
   const we = !!$('fDate').value && isWeekend($('fDate').value);
@@ -270,7 +286,7 @@ function openForm(opts) {
   editingId = w ? w.id : null;
   $('wTitle').textContent = w ? 'Modifica allenamento' : 'Nuovo allenamento';
   $('fDate').value = w ? w.date : opts.date;
-  $('fSport').value = w ? w.sport : 'bici';
+  setSport(w ? (SPORTS[w.sport] ? w.sport : 'altro') : 'bici');
   $('fOther').value = w ? (w.otherName || '') : '';
   $('fTitle').value = w ? w.title : '';
   const dur = w ? (w.duration || 0) : 0;
@@ -280,32 +296,25 @@ function openForm(opts) {
   $('fTime').value = w ? (w.time || '08:00') : '08:00';
   document.querySelector('input[name="fInt"][value="' + (w ? (w.intensity || 2) : 2) + '"]').checked = true;
   $('fNotes').value = w ? (w.notes || '') : '';
-  $('wDelete').hidden = !editingId;
   syncForm();
   showOverlay('modal', true);
 }
 function closeForm() { showOverlay('modal', false); }
 
-$('fSport').addEventListener('change', syncForm);
+document.querySelectorAll('input[name="fSport"]').forEach(function (r) {
+  r.addEventListener('change', syncForm);
+});
 $('fDate').addEventListener('change', syncForm);
 $('wCancel').addEventListener('click', closeForm);
 $('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeForm(); });
 $('sheetCancel').addEventListener('click', function () { showOverlay('sheet', false); });
 $('sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') showOverlay('sheet', false); });
 
-$('wDelete').addEventListener('click', function () {
-  if (!confirm('Eliminare questo allenamento?')) return;
-  workouts = workouts.filter(function (x) { return x.id !== editingId; });
-  save();
-  closeForm();
-  renderWeek();
-});
-
 $('wForm').addEventListener('submit', function (e) {
   e.preventDefault();
   const date = $('fDate').value;
   if (!date) return;
-  const sport = $('fSport').value;
+  const sport = getSport();
   const w = {
     id: editingId || uid(),
     date: date,
@@ -332,12 +341,19 @@ $('wForm').addEventListener('submit', function (e) {
 });
 
 // ---------- Copia di un allenamento (chiede solo la data) ----------
+function updateCopyLabel() {
+  const v = $('copyDate').value;
+  $('copyDateLabel').textContent = v ? fmtDateShort(v) : '';
+}
 function openCopy(w) {
   copySource = w;
   $('copyTitle').textContent = 'Copia: ' + w.title;
   $('copyDate').value = iso(addDays(parse(w.date), 1));
+  updateCopyLabel();
   showOverlay('copyModal', true);
 }
+$('copyDate').addEventListener('input', updateCopyLabel);
+$('copyDate').addEventListener('change', updateCopyLabel);
 $('copyCancel').addEventListener('click', function () { showOverlay('copyModal', false); });
 $('copyModal').addEventListener('click', function (e) { if (e.target.id === 'copyModal') showOverlay('copyModal', false); });
 $('copyForm').addEventListener('submit', function (e) {
@@ -447,7 +463,7 @@ function renderRaces() {
 // ---------- Backup ----------
 $('exportBtn').addEventListener('click', async function () {
   const name = 'training-backup-' + iso(new Date()) + '.json';
-  const file = new File([JSON.stringify({ version: 5, workouts: workouts, races: races }, null, 2)],
+  const file = new File([JSON.stringify({ version: 6, workouts: workouts, races: races }, null, 2)],
     name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); } catch (e) { /* annullato */ }
@@ -501,4 +517,4 @@ function refresh() {
 document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
 
 refresh();
-$('status').textContent = 'v5 · ok';
+$('status').textContent = 'v6 · ok';

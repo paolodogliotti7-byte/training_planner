@@ -144,3 +144,11 @@ textarea { min-height: 0; }
 #sheetTitle { font-size: 0.85rem; color: var(--muted); margin: 0 0 10px; text-align: center; }
 button.primary { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
 button.danger { color: var(--danger) !important; }
+
+/* v6 */
+#countdown { padding: 12px 0 8px; }
+.sport-seg { gap: 6px; }
+.sport-seg label { min-width: 0; }
+.sport-seg span { padding: 8px 0; font-size: 0.72rem; line-height: 1.25; }
+.sport-seg i { display: block; font-style: normal; font-size: 1.4rem; }
+#copyDateLabel { font-size: 1.1rem; font-weight: 600; margin: -2px 0 14px; }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Training Planner</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <script>
@@ -28,12 +28,11 @@
     <button id="moreBtn" aria-label="Altre azioni">⋯</button>
   </header>
 
-  <div id="countdown" hidden></div>
   <div id="summary"></div>
   <div id="week"></div>
+  <div id="countdown" hidden></div>
 
-  <p class="hint">Tocca un giorno per aggiungere un allenamento. Tieni premuto su un allenamento per modificarlo o copiarlo.</p>
-  <p id="status" class="hint">v5 · caricamento…</p>
+  <p id="status" class="hint">v6 · caricamento…</p>
 </section>
 
 <!-- ===== GARE ===== -->
@@ -88,15 +87,14 @@
       <input id="fDate" type="date" required>
     </label>
 
-    <label>Sport
-      <select id="fSport">
-        <option value="pesi">🏋️ Pesi</option>
-        <option value="nuoto">🏊 Nuoto</option>
-        <option value="corsa">🏃 Corsa</option>
-        <option value="bici">🚴 Bici</option>
-        <option value="altro">🎯 Altro…</option>
-      </select>
-    </label>
+    <div class="field-label">Sport</div>
+    <div class="seg sport-seg">
+      <label><input type="radio" name="fSport" value="pesi"><span><i>🏋️</i>Pesi</span></label>
+      <label><input type="radio" name="fSport" value="nuoto"><span><i>🏊</i>Nuoto</span></label>
+      <label><input type="radio" name="fSport" value="corsa"><span><i>🏃</i>Corsa</span></label>
+      <label><input type="radio" name="fSport" value="bici" checked><span><i>🚴</i>Bici</span></label>
+      <label><input type="radio" name="fSport" value="altro"><span><i>🎯</i>Altro</span></label>
+    </div>
 
     <label id="otherRow" hidden>Nome sport
       <input id="fOther" type="text" placeholder="es. Arrampicata">
@@ -135,7 +133,6 @@
     </label>
 
     <div class="actions">
-      <button type="button" id="wDelete" class="danger" hidden>Elimina</button>
       <button type="button" id="wCancel">Annulla</button>
       <button type="submit" class="primary">Salva</button>
     </div>
@@ -149,6 +146,7 @@
     <label>Copia nel giorno
       <input id="copyDate" type="date" required>
     </label>
+    <div id="copyDateLabel"></div>
     <div class="actions">
       <button type="button" id="copyCancel">Annulla</button>
       <button type="submit" class="primary">Copia</button>
@@ -165,6 +163,6 @@
   </div>
 </div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
